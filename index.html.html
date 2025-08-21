@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BASI APP HUB</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <style>
+        :root {
+            --primary-glow: rgba(0, 255, 255, 0.7);
+            --secondary-glow: rgba(159, 0, 255, 0.7);
+            --gradient-text: linear-gradient(90deg, #ff00ff, #9f00ff, #00ffff);
+            --gradient-button: linear-gradient(90deg, #9f00ff, #ff00ff);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0e0e0e;
+            color: #fff;
+            background-image: radial-gradient(circle at top left, rgba(159, 0, 255, 0.2), transparent 40%), radial-gradient(circle at bottom right, rgba(0, 255, 255, 0.2), transparent 40%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        .hidden { display: none !important; }
+
+        /* --- Header --- */
+        .header {
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(14, 14, 14, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        
+        .menu-icon {
+            font-size: 2rem;
+            cursor: pointer;
+        }
+
+        .header h1 {
+            background: var(--gradient-text);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-fill-color: transparent;
+            margin-right: auto;
+        }
+
+        .filter-buttons { display: flex; gap: 0.5rem; }
+
+        input[type="search"] {
+            padding: 0.7rem 1rem;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            width: 250px;
+        }
+
+        input[type="search"]:focus {
+            outline: none;
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* --- Side Menu --- */
+        .side-menu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: 280px;
+            background: rgba(20, 20, 30, 0.8);
+            backdrop-filter: blur(15px);
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+            z-index: 200;
+            transform: translateX(-100%);
+            transition: transform 0.3s ease-in-out;
+            padding: 2rem;
+        }
+
+        .side-menu.open {
+            transform: translateX(0);
+        }
+
+        .side-menu-header { display: flex; justify-content: space-between; align-items: center; }
+        .close-menu { font-size: 2.5rem; cursor: pointer; }
+        .side-menu nav { margin-top: 3rem; }
+        .side-menu nav a {
+            display: block;
+            color: #fff;
+            text-decoration: none;
+            font-size: 1.2rem;
+            padding: 1rem;
+            border-radius: 15px;
+            transition: background 0.3s;
+        }
+        .side-menu nav a:hover { background: rgba(255, 255, 255, 0.1); }
+        
+        /* --- Main Content --- */
+        .page-view { padding: 2rem; }
+        
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+        
+        .item-card {
+            background: rgba(20, 20, 30, 0.5);
+            backdrop-filter: blur(12px);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1.5rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .item-card img {
+            width: 100px;
+            height: 100px;
+            border-radius: 20px;
+            object-fit: cover;
+            margin: 0 auto;
+        }
+
+        .item-card h3 { font-weight: 700; }
+        .item-card .type {
+            font-size: 0.9rem;
+            opacity: 0.7;
+            background: rgba(0,0,0,0.3);
+            padding: 0.2rem 0.6rem;
+            border-radius: 10px;
+            align-self: center;
+        }
+        
+        /* --- Rating Stars --- */
+        .star-rating {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+        .star-rating .star {
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #555;
+            transition: color 0.2s;
+        }
+        .star-rating .star:hover,
+        .star-rating .star.rated {
+            color: #ffc107;
+        }
+
+        /* --- Buttons --- */
+        .btn {
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            width: fit-content;
+            align-self: center;
+        }
+        
+        .btn:hover { transform: scale(1.05); }
+        .btn-solid { background: var(--gradient-button); color: white; }
+        .btn-outline {
+            background: transparent;
+            color: var(--primary-glow);
+            border: 2px solid var(--primary-glow);
+        }
+        .btn-outline.active {
+            background: var(--primary-glow);
+            color: #0e0e0e;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* --- Form View --- */
+        .form-container {
+            max-width: 600px;
+            margin: auto;
+            background: rgba(20, 20, 30, 0.5);
+            backdrop-filter: blur(12px);
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 2rem;
+        }
+
+        .form-container h2 {
+            background: var(--gradient-text);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .form-container form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 1rem;
+            background: rgba(0,0,0,0.4);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary-glow);
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        textarea {
+            min-height: 200px;
+            resize: vertical;
+        }
+        
+        /* --- Modal --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0,0,0,0.9);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            font-size: 3rem;
+            color: #fff;
+            cursor: pointer;
+            z-index: 1001;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <span class="menu-icon">&#9776;</span>
+        <h1>BASI APP HUB</h1>
+        <div class="filter-buttons">
+            <button class="btn btn-outline active" data-filter="All">All</button>
+            <button class="btn btn-outline" data-filter="Game">Games</button>
+            <button class="btn btn-outline" data-filter="App">Apps</button>
+        </div>
+        <input type="search" id="search-bar" placeholder="Search...">
+    </header>
+
+    <!-- Side Menu -->
+    <aside id="side-menu" class="side-menu">
+        <div class="side-menu-header">
+            <h2>Menu</h2>
+            <span class="close-menu">&times;</span>
+        </div>
+        <nav>
+            <a href="#main" class="nav-link" data-view="main-view">Home</a>
+            <a href="#profile" class="nav-link" data-view="profile-view">User Profile</a>
+            <a href="#upload" class="nav-link" data-view="upload-view">Upload App/Game</a>
+        </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main>
+        <section id="main-view" class="page-view">
+            <div id="content-grid" class="content-grid">
+                <!-- JS Populates this -->
+            </div>
+        </section>
+
+        <section id="profile-view" class="page-view hidden">
+            <div class="form-container">
+                <h2>User Profile</h2>
+                <form id="profile-form">
+                    <p style="opacity:0.8; text-align:center;">This info is required for submissions and is saved on your device.</p>
+                    <input type="text" id="user-name" placeholder="Your Name" required>
+                    <input type="email" id="user-email" placeholder="Your Email" required>
+                    <button type="submit" class="btn btn-solid" style="align-self: center;">Save Profile</button>
+                </form>
+            </div>
+        </section>
+
+        <section id="upload-view" class="page-view hidden">
+            <div class="form-container">
+                <h2>Submit for Review</h2>
+                <form id="upload-form">
+                    <textarea id="upload-code" placeholder="Paste your full HTML code here..." required></textarea>
+                    <input type="text" id="upload-title" placeholder="Title" required>
+                    <input type="url" id="upload-logo" placeholder="Logo Image URL" required>
+                    <select id="upload-type" required>
+                        <option value="" disabled selected>Select Type...</option>
+                        <option value="Game">Game</option>
+                        <option value="App">App</option>
+                    </select>
+                    <button type="submit" class="btn btn-solid" style="align-self: center;">Submit for Review</button>
+                </form>
+            </div>
+        </section>
+    </main>
+    
+    <!-- Game/App Player Modal -->
+    <div id="player-modal" class="modal-overlay hidden">
+        <span class="modal-close">&times;</span>
+        <iframe id="player-iframe" srcdoc=""></iframe>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- IMPORTANT: PASTE YOUR FIREBASE CONFIGURATION HERE ---
+            const firebaseConfig = {
+              apiKey: "AIzaSyA1Pj6E1hx5qXZZjcf_3qESePi7YwLUjqk",
+              authDomain: "basi-app-hub.firebaseapp.com",
+              databaseURL: "https://basi-app-hub-default-rtdb.firebaseio.com",
+              projectId: "basi-app-hub",
+              storageBucket: "basi-app-hub.firebasestorage.app",
+              messagingSenderId: "957921726989",
+              appId: "1:957921726989:web:84bf10f509c72dcddc3b44"
+            };
+            // --- END OF FIREBASE CONFIGURATION ---
+
+            // Initialize DEFAULT Firebase app instance
+            firebase.initializeApp(firebaseConfig);
+            const db = firebase.database();
+
+            // Global state
+            let allItems = [];
+            let userProfile = {};
+            let ratedItems = [];
+
+            // DOM Elements
+            const grid = document.getElementById('content-grid');
+            const searchBar = document.getElementById('search-bar');
+            const filterButtons = document.querySelector('.filter-buttons');
+            const playerModal = document.getElementById('player-modal');
+            const playerIframe = document.getElementById('player-iframe');
+            
+            // --- Navigation & Views ---
+            const sideMenu = document.getElementById('side-menu');
+            const menuIcon = document.querySelector('.menu-icon');
+            const closeMenuIcon = document.querySelector('.close-menu');
+            const navLinks = document.querySelectorAll('.nav-link');
+            const pageViews = document.querySelectorAll('.page-view');
+
+            menuIcon.addEventListener('click', () => sideMenu.classList.add('open'));
+            closeMenuIcon.addEventListener('click', () => sideMenu.classList.remove('open'));
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetViewId = link.getAttribute('data-view');
+                    pageViews.forEach(view => {
+                        view.classList.toggle('hidden', view.id !== targetViewId);
+                    });
+                    sideMenu.classList.remove('open');
+                });
+            });
+
+            // --- Profile Management ---
+            const profileForm = document.getElementById('profile-form');
+            const userNameInput = document.getElementById('user-name');
+            const userEmailInput = document.getElementById('user-email');
+
+            function loadUserProfile() {
+                const profileData = localStorage.getItem('basiAppHubProfile');
+                if (profileData) {
+                    userProfile = JSON.parse(profileData);
+                    userNameInput.value = userProfile.name || '';
+                    userEmailInput.value = userProfile.email || '';
+                    listenForNotifications();
+                }
+                const ratedData = localStorage.getItem('basiAppHubRated');
+                if (ratedData) {
+                    ratedItems = JSON.parse(ratedData);
+                }
+            }
+
+            profileForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                userProfile = {
+                    name: userNameInput.value,
+                    email: userEmailInput.value
+                };
+                localStorage.setItem('basiAppHubProfile', JSON.stringify(userProfile));
+                alert('Profile saved!');
+                listenForNotifications(); // Start listening after profile is saved
+            });
+
+            // --- Upload Form ---
+            const uploadForm = document.getElementById('upload-form');
+            uploadForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                if (!userProfile.name || !userProfile.email) {
+                    alert('Please save your Name and Email in the User Profile section before submitting.');
+                    return;
+                }
+
+                const submission = {
+                    htmlCode: document.getElementById('upload-code').value,
+                    title: document.getElementById('upload-title').value,
+                    logoUrl: document.getElementById('upload-logo').value,
+                    type: document.getElementById('upload-type').value,
+                    userName: userProfile.name,
+                    userEmail: userProfile.email,
+                };
+                
+                db.ref('pendingSubmissions').push(submission)
+                    .then(() => {
+                        alert('Your submission has been sent for review. Thank you!');
+                        uploadForm.reset();
+                        // Switch back to home view
+                        document.querySelector('.nav-link[data-view="main-view"]').click();
+                    })
+                    .catch(error => alert(`Submission failed: ${error.message}`));
+            });
+
+            // --- Fetch and Render Items ---
+            function fetchItems() {
+                const itemsRef = db.ref('items');
+                itemsRef.on('value', snapshot => {
+                    allItems = [];
+                    snapshot.forEach(childSnapshot => {
+                        allItems.push({ id: childSnapshot.key, ...childSnapshot.val() });
+                    });
+                    renderItems(allItems); // Initial render
+                });
+            }
+
+            function renderItems(items) {
+                grid.innerHTML = '';
+                if(items.length === 0) {
+                    grid.innerHTML = '<p>No items found.</p>';
+                    return;
+                }
+                items.forEach(item => {
+                    const card = document.createElement('div');
+                    card.className = 'item-card';
+                    card.innerHTML = `
+                        <img src="${item.logoUrl}" alt="${item.title} Logo">
+                        <h3>${item.title}</h3>
+                        <span class="type">${item.type}</span>
+                        <div class="star-rating" data-item-id="${item.id}">
+                            ${[1,2,3,4,5].map(i => `<span class="star" data-value="${i}">&#9733;</span>`).join('')}
+                        </div>
+                        <button class="btn btn-solid play-btn" data-code="${escape(item.htmlCode)}">Play</button>
+                    `;
+                    grid.appendChild(card);
+                });
+            }
+
+            // --- Filtering and Searching ---
+            searchBar.addEventListener('input', () => {
+                const searchTerm = searchBar.value.toLowerCase();
+                const activeFilter = document.querySelector('.filter-buttons .active').dataset.filter;
+                
+                let filteredItems = allItems.filter(item => {
+                   const matchesFilter = activeFilter === 'All' || item.type === activeFilter;
+                   const matchesSearch = item.title.toLowerCase().includes(searchTerm);
+                   return matchesFilter && matchesSearch;
+                });
+                renderItems(filteredItems);
+            });
+            
+            filterButtons.addEventListener('click', (e) => {
+                if(e.target.tagName === 'BUTTON') {
+                    document.querySelectorAll('.filter-buttons button').forEach(btn => btn.classList.remove('active'));
+                    e.target.classList.add('active');
+                    searchBar.dispatchEvent(new Event('input')); // Trigger a search refresh
+                }
+            });
+
+            // --- Play & Rating Functionality (Event Delegation) ---
+            grid.addEventListener('click', e => {
+                // Play Button
+                if (e.target.classList.contains('play-btn')) {
+                    const htmlCode = unescape(e.target.dataset.code);
+                    const fullScreenStyle = `<style>html, body { margin: 0; padding: 0; height: 100vh; width: 100vw; overflow: hidden; } * { box-sizing: border-box; }</style>`;
+                    playerIframe.srcdoc = fullScreenStyle + htmlCode;
+                    playerModal.classList.remove('hidden');
+                }
+                
+                // Star Rating
+                if (e.target.classList.contains('star')) {
+                    const itemId = e.target.parentElement.dataset.itemId;
+                    const ratingValue = parseInt(e.target.dataset.value);
+                    
+                    if(ratedItems.includes(itemId)){
+                        alert("You've already rated this item.");
+                        return;
+                    }
+
+                    rateItem(itemId, ratingValue);
+                }
+            });
+
+            function rateItem(itemId, ratingValue) {
+                const itemRef = db.ref(`items/${itemId}`);
+                itemRef.transaction(itemData => {
+                    if (itemData) {
+                        itemData.ratingCount = (itemData.ratingCount || 0) + 1;
+                        itemData.rating = (itemData.rating || 0) + ratingValue;
+                    }
+                    return itemData;
+                }).then(() => {
+                    ratedItems.push(itemId);
+                    localStorage.setItem('basiAppHubRated', JSON.stringify(ratedItems));
+                    alert(`Thanks for rating ${ratingValue} stars!`);
+                });
+            }
+
+            // --- Modal Close ---
+            document.querySelector('.modal-close').addEventListener('click', () => {
+                playerModal.classList.add('hidden');
+                playerIframe.srcdoc = ''; // Stop execution
+            });
+
+            // --- Notifications ---
+            const sanitizeEmail = (email) => email.replace(/[.#$[\]]/g, "_");
+
+            function listenForNotifications() {
+                if (userProfile.email) {
+                    const sanitizedEmail = sanitizeEmail(userProfile.email);
+                    const notificationsRef = db.ref(`notifications/${sanitizedEmail}`);
+                    
+                    notificationsRef.on('child_added', snapshot => {
+                        const notification = snapshot.val();
+                        if (!notification.read) {
+                            alert(`Notification: ${notification.message}`);
+                            // Optional: Mark as read so it doesn't pop up again
+                            db.ref(`notifications/${sanitizedEmail}/${snapshot.key}`).update({ read: true });
+                        }
+                    });
+                }
+            }
+
+            // --- Initial Load ---
+            loadUserProfile();
+            fetchItems();
+        });
+    </script>
+</body>
+</html>
